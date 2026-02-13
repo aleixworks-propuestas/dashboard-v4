@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AleixWorks - Facturación</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <div class="nav">
+        <div class="nav-brand">💼 AleixWorks Facturación</div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showView('dashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="showView('invoice')">📄 Nueva Factura</button>
+            <button class="nav-tab" onclick="showView('clients')">👥 Clientes</button>
+        </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div class="view active" id="dashboard">
+        <div class="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Facturas este trimestre</div>
+                    <div class="stat-value" id="statInvoicesQuarter">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total facturado</div>
+                    <div class="stat-value" id="statTotalAmount">0€</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Clientes registrados</div>
+                    <div class="stat-value" id="statClients">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Próxima factura</div>
+                    <div class="stat-value" id="statNextInvoice">-</div>
+                </div>
+            </div>
+
+            <div class="invoices-table">
+                <div class="table-header">
+                    <div class="table-title">Últimas facturas</div>
+                    <button class="btn btn-primary" onclick="showView('invoice'); newInvoice();">+ Nueva Factura</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Número</th>
+                            <th>Cliente</th>
+                            <th>Fecha</th>
+                            <th>Importe</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoicesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Editor View -->
+    <div class="view" id="invoice">
+        <div class="container">
+            <div class="form-panel">
+                <h1>Nueva Factura</h1>
+                <p class="subtitle">Sistema de facturación automático</p>
+
+                <div class="form-group">
+                    <label>Número de Factura (auto)</label>
+                    <input type="text" id="invoiceNumber" readonly style="background: #e8e8ed;">
+                </div>
+
+                <div class="form-group">
+                    <label>Fecha</label>
+                    <input type="date" id="invoiceDate">
+                </div>
+
+                <div class="form-group">
+                    <label>Cliente</label>
+                    <select id="clientSelect">
+                        <option value="">Selecciona un cliente...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Nombre del Cliente</label>
+                    <input type="text" id="clientName" placeholder="AMA ESPECTÁCULOS SL">
+                </div>
+
+                <div class="form-group">
+                    <label>NIF/CIF</label>
+                    <input type="text" id="clientNif" placeholder="B65621930">
+                </div>
+
+                <div class="form-group">
+                    <label>Dirección</label>
+                    <textarea id="clientAddress" placeholder="FRANCESC LAYRET 35&#10;08302 MATARÓ"></textarea>
+                </div>
+
+                <div class="items-section">
+                    <div class="section-title">Conceptos</div>
+                    <div id="itemsContainer">
+                        <div class="item-row">
+                            <input type="text" placeholder="Descripción" class="item-desc">
+                            <input type="number" placeholder="Precio" class="item-price" step="0.01">
+                            <input type="number" placeholder="Cant." class="item-qty" value="1">
+                            <button class="btn btn-secondary btn-small" onclick="removeItem(this)">🗑️</button>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="addItem()">+ Añadir concepto</button>
+                </div>
+
+                <button class="btn btn-primary" onclick="generatePreview()">🔄 Actualizar Vista Previa</button>
+                
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="downloadPDF()">📥 Descargar PDF</button>
+                    <button class="btn btn-secondary" onclick="saveInvoice()">💾 Guardar</button>
+                </div>
+                
+                <div class="actions" style="margin-top: 8px;">
+                    <button class="btn btn-secondary" onclick="exportExcelData()" style="width: 100%;">
+                        📊 Exportar Registro Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="preview-panel">
+                <div class="invoice" id="invoicePreview"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clients Manager View -->
+    <div class="view" id="clients">
+        <div class="clients-manager">
+            <div class="clients-header">
+                <div class="table-header">
+                    <div class="table-title">Gestión de Clientes</div>
+                    <button class="btn btn-primary" onclick="openClientModal()">+ Nuevo Cliente</button>
+                </div>
+            </div>
+            <div class="clients-list">
+                <div id="clientsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Modal -->
+    <div class="modal" id="clientModal">
+        <div class="modal-content">
+            <div class="modal-header">Nuevo Cliente</div>
+            
+            <div class="form-group">
+                <label>Nombre / Razón Social</label>
+                <input type="text" id="modalClientName">
+            </div>
+
+            <div class="form-group">
+                <label>NIF/CIF</label>
+                <input type="text" id="modalClientNif">
+            </div>
+
+            <div class="form-group">
+                <label>Dirección</label>
+                <textarea id="modalClientAddress"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Email (opcional)</label>
+                <input type="email" id="modalClientEmail">
+            </div>
+
+            <div class="form-group">
+                <label>Teléfono (opcional)</label>
+                <input type="tel" id="modalClientPhone">
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-primary" onclick="saveClientFromModal()">💾 Guardar Cliente</button>
+                <button class="btn btn-secondary" onclick="closeClientModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
